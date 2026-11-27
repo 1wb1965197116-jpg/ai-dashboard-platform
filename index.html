@@ -1,60 +1,17 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>AI Dashboard</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#0ff">
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
-
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Translation Dashboard</title>
 <style>
-body { font-family: Arial; background:#111; color:#fff; }
-input,button { padding:10px; margin:5px; }
-table { width:100%; margin-top:10px; }
-td { border-bottom:1px solid #333; padding:5px; }
-</style>
-</head>
-
-<body>
-
-<h2>AI Dashboard</h2>
-
-<input id="text" placeholder="Test text">
-<button onclick="send()">Send</button>
-
-<table id="table"></table>
-
-<script>
-const SUPABASE_URL = "https://xszgijqnktliwltaaukj.supabase.co";
-const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhzemdpanFua3RsaXdsdGFhdWtqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0MTE5NDIsImV4cCI6MjA4OTk4Nzk0Mn0.MuRRF-cQ7T9R7SZZ-Yy6jo2bxEVWqKLa_ETJdnbbqZw";
-
-const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-async function send(){
-    const text = document.getElementById("text").value;
-
-    await fetch("/api/translate", {
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body: JSON.stringify({text})
-    });
-}
-
-async function load(){
-    const { data } = await supabase.from("translations").select("*");
-    const table = document.getElementById("table");
-    table.innerHTML = "";
-
-    data.forEach(row=>{
-        table.innerHTML += `<tr><td>${row.original}</td><td>${row.translated}</td></tr>`;
-    });
-}
-
-load();
-setInterval(load,3000);
-</script>
-
-</body>
-</html>
+:root{color-scheme:dark}body{font-family:system-ui,Arial,sans-serif;background:#10131b;color:#f4f6fb;margin:0;padding:24px}main{max-width:850px;margin:auto}section{background:#1b2230;border:1px solid #344056;border-radius:14px;padding:18px;margin:16px 0}label{display:block;margin:12px 0 6px}textarea,input,button{font:inherit;border-radius:8px;padding:11px;width:100%;box-sizing:border-box}textarea,input{background:#101722;color:#fff;border:1px solid #526078}button{margin-top:14px;background:#426fe5;color:white;border:0;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}table{width:100%;border-collapse:collapse}td{padding:10px;border-bottom:1px solid #344056;vertical-align:top;overflow-wrap:anywhere}.muted{color:#b6c0d2}#status{min-height:1.4em}
+</style></head>
+<body><main><h1>AI Translation Dashboard</h1><p class="muted">Translate text with your configured AI provider. Your saved translation history stays in this browser.</p>
+<section><label for="text">Text to translate</label><textarea id="text" rows="5" maxlength="12000" placeholder="Enter text here"></textarea><label for="language">Translate into</label><input id="language" value="English" maxlength="80"><button id="translate">Translate</button><p id="status" role="status"></p><div id="result" aria-live="polite"></div></section>
+<section><h2>Recent translations</h2><table><thead><tr><td><b>Original</b></td><td><b>Translation</b></td><td><b>Saved</b></td></tr></thead><tbody id="history"></tbody></table><button id="clear" type="button">Clear local history</button></section>
+</main><script>
+const $=id=>document.getElementById(id);let historyItems=[];try{historyItems=JSON.parse(localStorage.getItem("translationHistory")||"[]");if(!Array.isArray(historyItems))historyItems=[];}catch{historyItems=[];}
+function render(){ $("history").replaceChildren();historyItems.slice(0,30).forEach(item=>{const tr=document.createElement("tr");[item.original,item.translation,new Date(item.savedAt).toLocaleString()].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td)});$("history").appendChild(tr);});}
+$("translate").addEventListener("click",async()=>{const text=$("text").value.trim(),targetLang=$("language").value.trim()||"English";if(!text){$("status").textContent="Enter text to translate.";return;}const button=$("translate");button.disabled=true;$("status").textContent="Translating…";$("result").textContent="";try{const response=await fetch("/api/translate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,targetLang})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Translation failed.");$("result").textContent=data.translation||"No translation returned.";historyItems.unshift({original:text,translation:data.translation||"",savedAt:new Date().toISOString()});historyItems=historyItems.slice(0,30);localStorage.setItem("translationHistory",JSON.stringify(historyItems));render();$("status").textContent="Translation complete.";}catch(error){$("status").textContent=error.message;}finally{button.disabled=false;}});
+$("clear").addEventListener("click",()=>{historyItems=[];localStorage.removeItem("translationHistory");render();});render();
+</script></body></html>
